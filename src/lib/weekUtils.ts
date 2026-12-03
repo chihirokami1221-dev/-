@@ -28,6 +28,13 @@ function fromJstParts(year: number, month: number, date: number, hours = 0, minu
   return new Date(pseudoUtcMs - JST_OFFSET_MS);
 }
 
+// JST基準の日付キー("YYYY-MM-DD")。サーバーのタイムゾーンに依存せず「同じ日かどうか」を
+// 判定するための共通関数(toISOString().slice(0,10)はUTC基準になり、JSTの日付とズレるため使わない)。
+export function getJstDateKey(date: Date): string {
+  const { year, month, date: d } = toJstParts(date);
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
 export function getStartOfWeek(date: Date): Date {
   const { year, month, date: d, dayOfWeek } = toJstParts(date);
   const diff = (dayOfWeek + 6) % 7; // 月曜始まり

@@ -12,10 +12,12 @@ import { DailyPhilosophyQuote } from "@/components/dashboard/DailyPhilosophyQuot
 import { DailyEnglishWord } from "@/components/dashboard/DailyEnglishWord";
 import { TodayBookRecommendation } from "@/components/dashboard/TodayBookRecommendation";
 import { RevenueSummaryCard } from "@/components/dashboard/RevenueSummaryCard";
+import { DiaryStreakBanner } from "@/components/dashboard/DiaryStreakBanner";
 import { getStartOfWeek } from "@/lib/weekUtils";
 import { ensureTodayArchived } from "@/lib/dailyArchive";
 import { monthStartOfDate } from "@/lib/monthOptions";
 import { computeRevenueSummary } from "@/lib/revenueSummary";
+import { computeDiaryStreak } from "@/lib/diaryStreak";
 
 export default async function DashboardPage() {
   await connection();
@@ -35,6 +37,7 @@ export default async function DashboardPage() {
     linkableRoadmapItems,
     linkableGoals,
     recommendedGoals,
+    diaryDates,
   ] = await Promise.all([
     prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
     computeMarketValue(),
@@ -69,9 +72,12 @@ export default async function DashboardPage() {
       select: { id: true, title: true, categoryId: true, dueDate: true },
       orderBy: [{ dueDate: "asc" }],
     }),
+    // 連続記録日数の算出用(件数が少ない個人用アプリのため、全件取得で十分軽量)。
+    prisma.diaryEntry.findMany({ select: { date: true } }),
   ]);
 
   const stageEval = evaluateStage(marketValueData);
+  const diaryStreak = computeDiaryStreak(diaryDates.map((d) => d.date), now);
 
   // categoriesの取得後でなければ計算できないもの(progresses・ensureTodayArchived・revenueSummary)。
   const progresses = await Promise.all(categories.map((c) => computeWeeklyDiaryProgress(c.id)));
@@ -84,9 +90,15 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-8">
       <h1 className="text-2xl font-bold text-slate-900">ダッシュボード</h1>
 
-      <DailyPhilosophyQuote />
-      <DailyEnglishWord />
-      <TodayBookRecommendation categories={categories} progresses={progresses} />
+      <DiaryStreakBanner streak={diaryStreak} />
+
+      {/* 3枚とも縦に積むと、本来の目的(進捗・ToDo)に到達する前の縦スクロールが長くなるため、
+          広い画面では横に並べて初見の情報量を抑える(狭い画面では従来通り縦に積む)。 */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <DailyPhilosophyQuote />
+        <DailyEnglishWord />
+        <TodayBookRecommendation categories={categories} progresses={progresses} />
+      </div>
 
       <Card className="border-emerald-100 bg-gradient-to-br from-emerald-50/80 via-white to-lime-50 shadow-[0_20px_45px_rgba(16,185,129,0.08)]">
         <div className="mb-4 flex items-center justify-between gap-3">
