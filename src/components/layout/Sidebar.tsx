@@ -12,8 +12,7 @@ type IconName =
   | "trophy"
   | "chart"
   | "radar"
-  | "briefcase"
-  | "chat";
+  | "briefcase";
 
 // アイコンライブラリを追加せず、既存のCSS(Tailwind)だけで表現できる最小限のインラインSVGを自前で用意する
 // (DailyPhilosophyQuote等で既に使っているstroke currentColorのアウトラインスタイルに合わせる)。
@@ -38,7 +37,6 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   briefcase: <path d="M4 8.5h16v10H4Zm5-1.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M4 13h16" />,
-  chat: <path d="M4.5 5.5h15v10H9.5L5.5 19V15.5h-1Z" />,
 };
 
 function NavIcon({ name }: { name: IconName }) {
@@ -71,7 +69,7 @@ interface NavGroup {
 
 // フラットな10項目の一覧だと、ひと目でどこに何があるか把握しづらいため、
 // 役割ごとに小さくグルーピングする(リンク先・挙動は従来通り変更しない)。
-const NAV_GROUPS: NavGroup[] = [
+export const NAV_GROUPS: NavGroup[] = [
   { label: null, items: [{ href: "/", label: "ダッシュボード", icon: "home" }] },
   {
     label: "記録する",
@@ -96,7 +94,6 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/market-value/market-data", label: "市場データ", icon: "briefcase" },
     ],
   },
-  { label: null, items: [{ href: "/chat", label: "AIチャット", icon: "chat" }] },
 ];
 
 export function Sidebar() {

@@ -21,14 +21,12 @@ process.env.AUTH_SESSION_SECRET = "test-session-secret";
 let NextRequest: typeof import("next/server").NextRequest;
 let createSessionCookieValue: typeof import("../../lib/auth").createSessionCookieValue;
 let SESSION_COOKIE_NAME: typeof import("../../lib/auth").SESSION_COOKIE_NAME;
-let chatPOST: typeof import("./chat/route").POST;
 let analyzePOST: typeof import("./diary/[id]/analyze/route").POST;
 let extractPOST: typeof import("./diary/[id]/extract-achievement/route").POST;
 
 before(async () => {
   ({ NextRequest } = await import("next/server"));
   ({ createSessionCookieValue, SESSION_COOKIE_NAME } = await import("../../lib/auth"));
-  ({ POST: chatPOST } = await import("./chat/route"));
   ({ POST: analyzePOST } = await import("./diary/[id]/analyze/route"));
   ({ POST: extractPOST } = await import("./diary/[id]/extract-achievement/route"));
 });
@@ -53,14 +51,6 @@ function makeRequest(path: string, opts: { authed?: boolean; origin?: string | n
 }
 
 // --- 1. AI機能が無効な場合、Ollamaへの接続処理が呼ばれない & 2. 分かるレスポンスが返る ---
-
-test("AI無効時: /api/chat はOllamaに接続せず、案内メッセージをストリームで返す", async () => {
-  process.env.AI_FEATURES_DISABLED = "true";
-  const res = await chatPOST(makeRequest("/api/chat", { authed: true }));
-  assert.equal(res.status, 200);
-  const text = await res.text();
-  assert.match(text, /Web版では利用できません/);
-});
 
 test("AI無効時: /api/diary/[id]/analyze はDBに触れず503とエラーメッセージを返す", async () => {
   process.env.AI_FEATURES_DISABLED = "true";
@@ -112,11 +102,6 @@ test("AI有効時(未設定): /api/diary/[id]/analyze は短絡せず、DB問い
       params: Promise.resolve({ id: "dummy" }),
     }),
   );
-});
-
-test("AI有効時(未設定): /api/chat は短絡せず、システムプロンプト構築のDB問い合わせまで進んで失敗する", async () => {
-  delete process.env.AI_FEATURES_DISABLED;
-  await assert.rejects(() => chatPOST(makeRequest("/api/chat", { authed: true })));
 });
 
 // --- 5. 無効化処理によってデータが変更されないこと ---

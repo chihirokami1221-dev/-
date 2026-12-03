@@ -41,7 +41,7 @@ Growth OSは、次の3つの無料サービスの組み合わせで動いてい�
 ### Claude解約後も使える機能・外部依存
 
 - **使える**: ログイン、日記・ロードマップ・実績・メモ・Weekly ToDo・市場価値スコアなど、アプリの主要機能はClaudeに一切依存していません。GitHub・Vercel・Tursoが動いていれば問題なく使えます。
-- **使えない(無効化済み)**: AIチャット・日記のAI分析・実績候補抽出は、ローカルAI(Ollama)への接続が前提の機能で、Vercel本番環境では`AI_FEATURES_DISABLED`という設定により**最初から無効化**されています。これはClaudeとは無関係の、別のローカルAIの話であり、今回のClaude解約による影響はありません。
+- **使えない(廃止・無効化済み)**: AIチャット機能はアプリから完全に削除しました(2026-12-03)。日記のAI分析・実績候補抽出は、ローカルAI(Ollama)への接続が前提の機能で、Vercel本番環境では`AI_FEATURES_DISABLED`という設定により**最初から無効化**されています。これらはClaudeとは無関係の、別のローカルAIの話であり、今回のClaude解約による影響はありません。
 
 ---
 
@@ -134,7 +134,7 @@ Vercel側(本番で使用。Vercelダッシュボードの Settings → Environm
 |---|---|
 | `DATABASE_URL` | ローカル開発用SQLiteファイルの場所 |
 | `TURSO_TEST_DATABASE_URL` / `TURSO_TEST_READONLY_TOKEN` | 週次バックアップ用の、本番Tursoへの読み取り専用接続情報(`.env.turso-prod.local`) |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` / `OLLAMA_CHAT_MODEL` | ローカル開発時のAI機能用(本番では使用しない) |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | ローカル開発時のAI機能用(本番では使用しない) |
 
 **値そのものは絶対にこの文書やチャット・GitHubに記載しないでください。**
 

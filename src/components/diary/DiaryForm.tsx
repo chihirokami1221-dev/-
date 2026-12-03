@@ -99,7 +99,7 @@ export function DiaryForm({
         />
       </div>
 
-      <PlaceholderNotice message="必要であれば下記に自分で気づき・分析メモを残せます。AIに相談したいときはAIチャットタブをご利用ください。" />
+      <PlaceholderNotice message="必要であれば下記に自分で気づき・分析メモを残せます。" />
 
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">分析メモ(任意・自分で記入)</label>
