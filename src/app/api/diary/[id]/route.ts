@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { diaryEntryUpdateSchema } from "@/lib/validation";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
-import { notFoundResponseOrNull } from "@/lib/apiErrors";
+import { notFoundResponseOrNull, invalidReferenceResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authError = requireAuth(req);
@@ -32,6 +32,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   } catch (error) {
     const notFound = notFoundResponseOrNull(error);
     if (notFound) return notFound;
+    const invalidRef = invalidReferenceResponseOrNull(error);
+    if (invalidRef) return invalidRef;
     throw error;
   }
 }

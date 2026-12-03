@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { keyActionSchema } from "@/lib/validation";
 import { syncIndividualGoalsForPhase } from "@/lib/keyActionSync";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
+import { invalidReferenceResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest) {
   const authError = requireAuth(req);
@@ -33,9 +34,16 @@ export async function POST(req: NextRequest) {
     _max: { sortOrder: true },
   });
 
-  const action = await prisma.keyAction.create({
-    data: { ...parsed.data, sortOrder: (maxOrder._max.sortOrder ?? -1) + 1 },
-  });
+  let action;
+  try {
+    action = await prisma.keyAction.create({
+      data: { ...parsed.data, sortOrder: (maxOrder._max.sortOrder ?? -1) + 1 },
+    });
+  } catch (error) {
+    const invalidRef = invalidReferenceResponseOrNull(error);
+    if (invalidRef) return invalidRef;
+    throw error;
+  }
 
   await syncIndividualGoalsForPhase(parsed.data.roadmapItemId);
 

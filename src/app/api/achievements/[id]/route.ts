@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { achievementUpdateSchema } from "@/lib/validation";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
+import { notFoundResponseOrNull, invalidReferenceResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authError = requireAuth(req);
@@ -31,21 +32,28 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const { axisKeys, ...data } = parsed.data;
 
-  const updated = await prisma.$transaction(async (tx) => {
-    if (axisKeys) {
-      await tx.achievementAxisLink.deleteMany({ where: { achievementId: id } });
-      await tx.achievementAxisLink.createMany({
-        data: axisKeys.map((axisKey) => ({ achievementId: id, axisKey })),
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      if (axisKeys) {
+        await tx.achievementAxisLink.deleteMany({ where: { achievementId: id } });
+        await tx.achievementAxisLink.createMany({
+          data: axisKeys.map((axisKey) => ({ achievementId: id, axisKey })),
+        });
+      }
+      return tx.achievement.update({
+        where: { id },
+        data,
+        include: { axisLinks: true },
       });
-    }
-    return tx.achievement.update({
-      where: { id },
-      data,
-      include: { axisLinks: true },
     });
-  });
-
-  return NextResponse.json(updated);
+    return NextResponse.json(updated);
+  } catch (error) {
+    const notFound = notFoundResponseOrNull(error);
+    if (notFound) return notFound;
+    const invalidRef = invalidReferenceResponseOrNull(error);
+    if (invalidRef) return invalidRef;
+    throw error;
+  }
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -55,6 +63,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (csrfError) return csrfError;
 
   const { id } = await params;
-  await prisma.achievement.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  try {
+    await prisma.achievement.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    const notFound = notFoundResponseOrNull(error);
+    if (notFound) return notFound;
+    throw error;
+  }
 }

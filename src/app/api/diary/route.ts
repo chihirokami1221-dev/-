@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { diaryEntrySchema } from "@/lib/validation";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
+import { invalidReferenceResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest) {
   const authError = requireAuth(req);
@@ -45,6 +46,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const entry = await prisma.diaryEntry.create({ data: parsed.data });
-  return NextResponse.json(entry, { status: 201 });
+  try {
+    const entry = await prisma.diaryEntry.create({ data: parsed.data });
+    return NextResponse.json(entry, { status: 201 });
+  } catch (error) {
+    const invalidRef = invalidReferenceResponseOrNull(error);
+    if (invalidRef) return invalidRef;
+    throw error;
+  }
 }

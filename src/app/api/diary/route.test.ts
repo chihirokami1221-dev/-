@@ -92,6 +92,18 @@ test("POST: contentが空文字だと400", async () => {
   assert.equal(res.status, 400);
 });
 
+// --- 回帰テスト: 存在しないcategoryIdは安全な400になる ---
+test("POST: 存在しないcategoryIdは400(内部情報を含まない)", async () => {
+  const cookie = createSessionCookieValue();
+  const res = await POST(
+    makeRequest("POST", "/api/diary", { cookie, body: { ...validBody(), categoryId: "nonexistent-category" } }),
+  );
+  assert.equal(res.status, 400);
+  const text = await res.text();
+  assert.ok(!text.includes("PrismaClient"));
+  assert.ok(!/[A-Za-z]:\\/.test(text));
+});
+
 // --- 正常系 ---
 test("POST→GET: 正常に作成され、categoryId絞り込み・keyword検索で取得できる", async () => {
   const cookie = createSessionCookieValue();

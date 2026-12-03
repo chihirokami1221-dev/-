@@ -113,6 +113,19 @@ test("GET: 存在しないIDは404(安全なエラーメッセージのみ)", as
   assert.ok(!JSON.stringify(json).includes("Prisma"));
 });
 
+// --- 回帰テスト: 存在しないcategoryIdへの更新は安全な400になる ---
+test("PUT: 存在しないcategoryIdへの更新は400(内部情報を含まない)", async () => {
+  const entry = await createEntry();
+  const cookie = createSessionCookieValue();
+  const res = await PUT(
+    makeRequest("PUT", `/api/diary/${entry.id}`, { cookie, body: { categoryId: "nonexistent-category" } }),
+    { params: Promise.resolve({ id: entry.id }) },
+  );
+  assert.equal(res.status, 400);
+  const text = await res.text();
+  assert.ok(!text.includes("PrismaClient"));
+});
+
 // --- 正常系 ---
 test("PUT: contentを正常に更新できる", async () => {
   const entry = await createEntry();

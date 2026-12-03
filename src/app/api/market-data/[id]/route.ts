@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { marketDataUpdateSchema } from "@/lib/validation";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
+import { notFoundResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authError = requireAuth(req);
@@ -26,8 +27,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const updated = await prisma.marketDataEntry.update({ where: { id }, data: parsed.data });
-  return NextResponse.json(updated);
+  try {
+    const updated = await prisma.marketDataEntry.update({ where: { id }, data: parsed.data });
+    return NextResponse.json(updated);
+  } catch (error) {
+    const notFound = notFoundResponseOrNull(error);
+    if (notFound) return notFound;
+    throw error;
+  }
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -37,6 +44,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (csrfError) return csrfError;
 
   const { id } = await params;
-  await prisma.marketDataEntry.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  try {
+    await prisma.marketDataEntry.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    const notFound = notFoundResponseOrNull(error);
+    if (notFound) return notFound;
+    throw error;
+  }
 }

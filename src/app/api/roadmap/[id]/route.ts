@@ -4,6 +4,7 @@ import { roadmapItemUpdateSchema } from "@/lib/validation";
 import { syncProgressWithStatus } from "@/lib/roadmapProgress";
 import { syncIndividualGoalsForPhase, reconcileIndividualGoalsForDeletedRoadmapItem } from "@/lib/keyActionSync";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
+import { notFoundResponseOrNull, invalidReferenceResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authError = requireAuth(req);
@@ -36,10 +37,17 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const basePercent = data.progressPercent ?? existing.progressPercent;
   const progressPercent = syncProgressWithStatus(nextStatus, basePercent);
 
-  const updated = await prisma.roadmapItem.update({
-    where: { id },
-    data: { ...data, progressPercent },
-  });
+  let updated;
+  try {
+    updated = await prisma.roadmapItem.update({
+      where: { id },
+      data: { ...data, progressPercent },
+    });
+  } catch (error) {
+    const invalidRef = invalidReferenceResponseOrNull(error);
+    if (invalidRef) return invalidRef;
+    throw error;
+  }
 
   if (data.startDate !== undefined || data.dueDate !== undefined) {
     await syncIndividualGoalsForPhase(id);
@@ -57,6 +65,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const { id } = await params;
   // 計画ブロックの削除で、紐づく個別目標が一覧に残り続けないようにする(履歴がある個別目標は保護する)。
   await reconcileIndividualGoalsForDeletedRoadmapItem(id);
-  await prisma.roadmapItem.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  try {
+    await prisma.roadmapItem.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    const notFound = notFoundResponseOrNull(error);
+    if (notFound) return notFound;
+    throw error;
+  }
 }

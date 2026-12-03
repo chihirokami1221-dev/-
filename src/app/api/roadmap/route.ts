@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { roadmapItemSchema } from "@/lib/validation";
 import { syncProgressWithStatus } from "@/lib/roadmapProgress";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
+import { invalidReferenceResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest) {
   const authError = requireAuth(req);
@@ -38,9 +39,14 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
   const progressPercent = syncProgressWithStatus(data.status, data.progressPercent);
 
-  const item = await prisma.roadmapItem.create({
-    data: { ...data, progressPercent },
-  });
-
-  return NextResponse.json(item, { status: 201 });
+  try {
+    const item = await prisma.roadmapItem.create({
+      data: { ...data, progressPercent },
+    });
+    return NextResponse.json(item, { status: 201 });
+  } catch (error) {
+    const invalidRef = invalidReferenceResponseOrNull(error);
+    if (invalidRef) return invalidRef;
+    throw error;
+  }
 }

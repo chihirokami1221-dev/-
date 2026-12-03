@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { individualGoalCreateSchema } from "@/lib/validation";
 import { monthStartOfDate } from "@/lib/monthOptions";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
+import { invalidReferenceResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest) {
   const authError = requireAuth(req);
@@ -38,15 +39,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const goal = await prisma.individualGoal.create({
-    data: {
-      ...parsed.data,
-      // 期限が未入力の場合は、対象月の内部キー(targetMonth)として今月を使う(一覧のグルーピング用で表示上の意味は持たない)。
-      targetMonth: monthStartOfDate(parsed.data.dueDate ?? new Date()),
-      manuallyEdited: true,
-    },
-    include: { category: true, roadmapItem: { select: { id: true, title: true } }, keyAction: { select: { id: true, title: true } } },
-  });
-
-  return NextResponse.json(goal, { status: 201 });
+  try {
+    const goal = await prisma.individualGoal.create({
+      data: {
+        ...parsed.data,
+        // 期限が未入力の場合は、対象月の内部キー(targetMonth)として今月を使う(一覧のグルーピング用で表示上の意味は持たない)。
+        targetMonth: monthStartOfDate(parsed.data.dueDate ?? new Date()),
+        manuallyEdited: true,
+      },
+      include: { category: true, roadmapItem: { select: { id: true, title: true } }, keyAction: { select: { id: true, title: true } } },
+    });
+    return NextResponse.json(goal, { status: 201 });
+  } catch (error) {
+    const invalidRef = invalidReferenceResponseOrNull(error);
+    if (invalidRef) return invalidRef;
+    throw error;
+  }
 }

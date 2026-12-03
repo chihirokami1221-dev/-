@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { achievementSchema } from "@/lib/validation";
 import { requireAuth, requireSameOrigin } from "@/lib/auth";
+import { invalidReferenceResponseOrNull } from "@/lib/apiErrors";
 
 export async function GET(req: NextRequest) {
   const authError = requireAuth(req);
@@ -48,13 +49,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const achievement = await prisma.achievement.create({
-    data: {
-      ...data,
-      axisLinks: { create: axisKeys.map((axisKey) => ({ axisKey })) },
-    },
-    include: { axisLinks: true },
-  });
-
-  return NextResponse.json(achievement, { status: 201 });
+  try {
+    const achievement = await prisma.achievement.create({
+      data: {
+        ...data,
+        axisLinks: { create: axisKeys.map((axisKey) => ({ axisKey })) },
+      },
+      include: { axisLinks: true },
+    });
+    return NextResponse.json(achievement, { status: 201 });
+  } catch (error) {
+    const invalidRef = invalidReferenceResponseOrNull(error);
+    if (invalidRef) return invalidRef;
+    throw error;
+  }
 }
